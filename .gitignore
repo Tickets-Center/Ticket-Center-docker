@@ -1,3 +1,5 @@
 Ticket-Center-api/
 Ticket-Center-web/
 .env
+./data/*
+./storage-app/*
