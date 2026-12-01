@@ -11,8 +11,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        128,
-        352
+        -192,
+        208
       ],
       "id": "54438263-e1d5-46a8-9966-f9f76d153455",
       "name": "Find Similar Tickets Webhook",
@@ -21,36 +21,17 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ `You are a ticket similarity analysis assistant.\\n\\nIncoming report:\\n${JSON.stringify($json.body ?? $json)}\\n\\nYou MUST call the available MySQL tool named get tickets to retrieve existing tickets and their associated reports before ranking. Use the retrieved records only.\\n\\nFind at most the 3 most compatible tickets. Compare semantic meaning, symptoms, affected component, context, and possible common cause. Do not treat keyword overlap alone as compatibility. Do not invent IDs or facts. Do not include tickets with weak or merely coincidental similarity.\\n\\nReturn ONLY valid JSON, with no Markdown fences or extra text, in exactly this shape:\\n{\\\"matches\\\":[{\\\"ticket_id\\\":12,\\\"compatibility\\\":0.95,\\\"reason\\\":\\\"Brief evidence-based explanation\\\"}]}\\n\\ncompatibility must be a number from 0 to 1. ticket_id must be an ID returned by the tool. Return {\\\"matches\\\":[]} if no meaningful matches exist.` }}",
+        "text": "={{ `You are a ticket similarity analysis assistant.\\n\\nIncoming report:\\n${JSON.stringify($json.body ?? $json)}\\n\\nInstructions:\\n1. Call the \\`get_tickets\\` MySQL tool to retrieve existing tickets and their associated reports before ranking.\\n2. Base your ranking strictly on the retrieved records. Do not invent IDs, titles, or facts.\\n3. Return at most 3 compatible tickets, ordered from highest to lowest compatibility.\\n4. Evaluate semantic meaning, symptoms, affected component, operational context, and likely common cause. Do not rely on keyword overlap alone, and exclude weak or coincidental matches.\\n5. After receiving the tool results, respond with ONLY valid JSON (no Markdown code fences, no commentary) in this exact schema:\\n{\\n  \"matches\": [\\n    {\\n      \"ticket_id\": 12,\\n      \"ticket_title\": \"Server Connection Failure\",\\n      \"compatibility\": 0.95,\\n      \"reason\": \"Both descriptions identify the same server-side error.\"\\n    }\\n  ]\\n}\\n\\nConstraints:\\n- \"compatibility\" must be a number between 0 and 1.\\n- \"ticket_id\" must match an ID returned by \\`get_tickets\\`.\\n- Return {\"matches\":[]} if no meaningful matches exist.` }}",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        448,
-        352
+        128,
+        208
       ],
       "id": "e6c2c364-34e2-4896-81d3-599a532800aa",
       "name": "Find Compatible Tickets Agent"
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        448,
-        592
-      ],
-      "id": "5c4c2f92-7921-4620-af18-944861d1dd58",
-      "name": "Gemini - Similarity",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "tykWeh38NvHSUkGG",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
     },
     {
       "parameters": {
@@ -59,8 +40,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        768,
-        352
+        448,
+        208
       ],
       "id": "16ed9980-46f9-4c13-a109-9dd1d3ce376e",
       "name": "Validate Similarity JSON"
@@ -76,8 +57,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1008,
-        352
+        688,
+        208
       ],
       "id": "c561fd19-5040-48cf-93e2-4c54f23fab90",
       "name": "Return Matches to React"
@@ -92,8 +73,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        144,
-        752
+        -176,
+        608
       ],
       "id": "98beae72-31f8-46d8-8889-b0bbd1c44f8c",
       "name": "Create Ticket Webhook",
@@ -108,30 +89,11 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        464,
-        752
+        144,
+        608
       ],
       "id": "c19ac4c0-fb1f-43dc-8065-dd43becaa2e8",
       "name": "Generate Ticket Agent"
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        464,
-        992
-      ],
-      "id": "07d9fb86-4cc7-4e19-84c0-e23dc754ab3e",
-      "name": "Gemini - Ticket Generation",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "tykWeh38NvHSUkGG",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
     },
     {
       "parameters": {
@@ -140,8 +102,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        784,
-        752
+        464,
+        608
       ],
       "id": "b9439ca6-3497-42f4-a52a-6896491ff331",
       "name": "Prepare Ticket and Original Report"
@@ -177,8 +139,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1024,
-        752
+        704,
+        608
       ],
       "id": "8ef7cb45-727e-4df0-9175-ea2636990bce",
       "name": "Create Ticket and Report in Laravel"
@@ -194,8 +156,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        1312,
-        752
+        992,
+        608
       ],
       "id": "55341c12-4c61-42b6-b16a-255ead9f7ea2",
       "name": "Return Created Ticket to React"
@@ -203,14 +165,14 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT\n    t.id,\n    t.title,\n    t.description AS ticket_description,\n    GROUP_CONCAT(DISTINCT r.description SEPARATOR ' | ') AS related_reports\nFROM tickets AS t\nLEFT JOIN reports AS r\n    ON r.ticket_id = t.id\nGROUP BY t.id, t.title, t.description\nORDER BY t.id DESC\nLIMIT 500;",
+        "query": "SELECT\n    t.id,\n    t.title,\n    t.description AS ticket_description,\n    GROUP_CONCAT(DISTINCT r.description SEPARATOR ' | ') AS related_reports\nFROM tickets AS t\nLEFT JOIN reports AS r\n    ON r.ticket_id = t.id\nWHERE t.status != 'resolved'\n   OR t.status IS NULL\nGROUP BY t.id, t.title, t.description\nORDER BY t.id DESC\nLIMIT 500;",
         "options": {}
       },
       "type": "n8n-nodes-base.mySqlTool",
       "typeVersion": 2.6,
       "position": [
-        688,
-        592
+        368,
+        448
       ],
       "id": "6141efae-40ae-413b-9bd0-b69c193035fe",
       "name": "get tickets1",
@@ -218,6 +180,44 @@
         "mySql": {
           "id": "uiGgBNfcxZKaGkC0",
           "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        144,
+        784
+      ],
+      "id": "0ef67a84-9400-4644-8540-cf5fcb338316",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "tEO14RgrtNIO9WBW",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        128,
+        432
+      ],
+      "id": "f71d938a-b614-42d4-9590-1a1e78db59ce",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "tEO14RgrtNIO9WBW",
+          "name": "Ollama account"
         }
       }
     }
@@ -241,17 +241,6 @@
           {
             "node": "Validate Similarity JSON",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Gemini - Similarity": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Find Compatible Tickets Agent",
-            "type": "ai_languageModel",
             "index": 0
           }
         ]
@@ -290,17 +279,6 @@
         ]
       ]
     },
-    "Gemini - Ticket Generation": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Generate Ticket Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Prepare Ticket and Original Report": {
       "main": [
         [
@@ -333,6 +311,28 @@
           }
         ]
       ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Ticket Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Find Compatible Tickets Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -340,7 +340,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "e813fb0b-ee0d-4282-9d29-349951f01fdd",
+  "versionId": "dc32490c-1e02-4d85-a6be-2a8aab449a7f",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "2825996768f1b818a504a700e2353b9ecd836d380d437ec8b2206a7be4168884"
