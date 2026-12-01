@@ -1,0 +1,351 @@
+{
+  "name": "Ticket Center - AI Report Processing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "report/which-ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        352
+      ],
+      "id": "54438263-e1d5-46a8-9966-f9f76d153455",
+      "name": "Find Similar Tickets Webhook",
+      "webhookId": "a52a4752-ca24-4719-8d0e-f49549c2b1f8"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `You are a ticket similarity analysis assistant.\\n\\nIncoming report:\\n${JSON.stringify($json.body ?? $json)}\\n\\nYou MUST call the available MySQL tool named get tickets to retrieve existing tickets and their associated reports before ranking. Use the retrieved records only.\\n\\nFind at most the 3 most compatible tickets. Compare semantic meaning, symptoms, affected component, context, and possible common cause. Do not treat keyword overlap alone as compatibility. Do not invent IDs or facts. Do not include tickets with weak or merely coincidental similarity.\\n\\nReturn ONLY valid JSON, with no Markdown fences or extra text, in exactly this shape:\\n{\\\"matches\\\":[{\\\"ticket_id\\\":12,\\\"compatibility\\\":0.95,\\\"reason\\\":\\\"Brief evidence-based explanation\\\"}]}\\n\\ncompatibility must be a number from 0 to 1. ticket_id must be an ID returned by the tool. Return {\\\"matches\\\":[]} if no meaningful matches exist.` }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        352
+      ],
+      "id": "e6c2c364-34e2-4896-81d3-599a532800aa",
+      "name": "Find Compatible Tickets Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        592
+      ],
+      "id": "5c4c2f92-7921-4620-af18-944861d1dd58",
+      "name": "Gemini - Similarity",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tykWeh38NvHSUkGG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.output ?? $json.text ?? $json;\nif (typeof raw === 'string') {\n  raw = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n  raw = JSON.parse(raw);\n}\nconst matches = Array.isArray(raw.matches) ? raw.matches : [];\nreturn [{ json: { matches: matches.slice(0, 3) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        352
+      ],
+      "id": "16ed9980-46f9-4c13-a109-9dd1d3ce376e",
+      "name": "Validate Similarity JSON"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1008,
+        352
+      ],
+      "id": "c561fd19-5040-48cf-93e2-4c54f23fab90",
+      "name": "Return Matches to React"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ticket/create-from-report",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        752
+      ],
+      "id": "98beae72-31f8-46d8-8889-b0bbd1c44f8c",
+      "name": "Create Ticket Webhook",
+      "webhookId": "014fc1d0-fd00-4881-9ffc-2e8188525419"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `Create a clear support ticket from this incoming report.\\n\\nOriginal report:\\n${JSON.stringify($json.body ?? $json)}\\n\\nWrite a concise title and a professional description. Preserve the report's meaning and every supplied technical detail. Do not invent an error code, cause, affected system, impact, diagnosis, or solution. If information is missing, keep the description general.\\n\\nReturn ONLY valid JSON, without Markdown fences or extra text, in exactly this shape:\\n{\\\"title\\\":\\\"Concise ticket title\\\",\\\"description\\\":\\\"Professional ticket description\\\"}\\n\\nBoth values must be non-empty strings. Do not return any additional fields.` }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        464,
+        752
+      ],
+      "id": "c19ac4c0-fb1f-43dc-8065-dd43becaa2e8",
+      "name": "Generate Ticket Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        992
+      ],
+      "id": "07d9fb86-4cc7-4e19-84c0-e23dc754ab3e",
+      "name": "Gemini - Ticket Generation",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tykWeh38NvHSUkGG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.output ?? $json.text ?? $json;\nif (typeof raw === 'string') {\n  raw = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n  raw = JSON.parse(raw);\n}\nif (typeof raw.title !== 'string' || !raw.title.trim() || typeof raw.description !== 'string' || !raw.description.trim()) {\n  throw new Error('AI output must contain non-empty title and description strings.');\n}\nconst incoming = $('Create Ticket Webhook').first().json.body ?? $('Create Ticket Webhook').first().json;\nif (typeof incoming.description !== 'string' || !incoming.description.trim()) {\n  throw new Error('Incoming report must contain a non-empty description.');\n}\nreturn [{ json: {\n  ticket: { title: raw.title.trim(), description: raw.description.trim() },\n  report: { description: incoming.description.trim() }\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        752
+      ],
+      "id": "b9439ca6-3497-42f4-a52a-6896491ff331",
+      "name": "Prepare Ticket and Original Report"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-LARAVEL-DOMAIN/api/tickets/with-report",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        752
+      ],
+      "id": "8ef7cb45-727e-4df0-9175-ea2636990bce",
+      "name": "Create Ticket and Report in Laravel"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        752
+      ],
+      "id": "55341c12-4c61-42b6-b16a-255ead9f7ea2",
+      "name": "Return Created Ticket to React"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    t.id,\n    t.title,\n    t.description AS ticket_description,\n    GROUP_CONCAT(DISTINCT r.description SEPARATOR ' | ') AS related_reports\nFROM tickets AS t\nLEFT JOIN reports AS r\n    ON r.ticket_id = t.id\nGROUP BY t.id, t.title, t.description\nORDER BY t.id DESC\nLIMIT 500;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySqlTool",
+      "typeVersion": 2.6,
+      "position": [
+        688,
+        592
+      ],
+      "id": "6141efae-40ae-413b-9bd0-b69c193035fe",
+      "name": "get tickets1",
+      "credentials": {
+        "mySql": {
+          "id": "uiGgBNfcxZKaGkC0",
+          "name": "MySQL account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Find Similar Tickets Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find Compatible Tickets Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Compatible Tickets Agent": {
+      "main": [
+        [
+          {
+            "node": "Validate Similarity JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Similarity": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Find Compatible Tickets Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Similarity JSON": {
+      "main": [
+        [
+          {
+            "node": "Return Matches to React",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Ticket Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ticket Agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare Ticket and Original Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Ticket Generation": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Ticket Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Ticket and Original Report": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket and Report in Laravel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket and Report in Laravel": {
+      "main": [
+        [
+          {
+            "node": "Return Created Ticket to React",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get tickets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Find Compatible Tickets Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e813fb0b-ee0d-4282-9d29-349951f01fdd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2825996768f1b818a504a700e2353b9ecd836d380d437ec8b2206a7be4168884"
+  },
+  "nodeGroups": [],
+  "id": "X5v7GXWa0NU0opcV",
+  "tags": []
+}
